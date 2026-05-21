@@ -2,7 +2,10 @@
 
 import os
 import json
+from pathlib import Path
 from typing import Any, Dict, Optional
+
+import yaml
 
 
 class Config:
@@ -13,8 +16,17 @@ class Config:
         self._load_env_overrides()
 
     def load(self, path: str) -> None:
-        with open(path) as f:
-            self._data = json.load(f)
+        config_path = Path(path)
+        with config_path.open() as f:
+            if config_path.suffix.lower() in {".yaml", ".yml"}:
+                self._data = yaml.safe_load(f) or {}
+            elif config_path.suffix.lower() == ".json":
+                self._data = json.load(f)
+            else:
+                raise ValueError(
+                    f"Unsupported config file format '{config_path.suffix}'. "
+                    "Use .json, .yaml, or .yml."
+                )
 
     def _load_env_overrides(self) -> None:
         prefix = "AO_"
